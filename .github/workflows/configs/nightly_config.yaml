@@ -160,6 +160,25 @@ a3:
       - name: glm53-flash-pd-mooncake-128k
         tests: tests/SIT/cases/features/kv_pool/test_glm53_flash_w8a8_a3.py::test_glm53_flash_pd_mooncake_128k
         size: 2
+      - name: ci-cleanup-t1-long-name
+        config_file_path: ci-cleanup-smoke-intentionally-exceeds-53-char-pod-name-limit.yaml
+        config_base_path: tests/SIT/cases/models/configs/DeepSeek
+        size: 2
+      - name: ci-cleanup-t3-pass
+        tests: tests/e2e/common/multi_node/test_ci_cleanup_smoke.py::test_smoke_pass
+        size: 2
+      - name: ci-cleanup-t4-download
+        tests: tests/e2e/common/multi_node/test_ci_cleanup_smoke.py::test_smoke_download
+        size: 2
+      - name: ci-cleanup-t5-fail-race
+        tests: tests/e2e/common/multi_node/test_ci_cleanup_smoke.py::test_smoke_fail_race
+        size: 2
+      - name: ci-cleanup-t6-cancel
+        tests: tests/e2e/common/multi_node/test_ci_cleanup_smoke.py::test_smoke_cancel
+        size: 2
+      - name: ci-cleanup-t7-missing
+        tests: tests/e2e/common/multi_node/test_ci_cleanup_smoke.py::test_smoke_missing_path
+        size: 2
   single_node:
     test_config:
       - name: dsv41-memcache-colocation-64k
