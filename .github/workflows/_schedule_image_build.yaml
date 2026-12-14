@@ -215,10 +215,32 @@ jobs:
         fi
         echo "pattern=${PATTERN}" >> "$GITHUB_OUTPUT"
 
+    # The builder is managed explicitly so that a cancelled job can remove it
+    # (and kill the in-flight buildkitd) instead of waiting for the build-push
+    # action's post step to finalize the cancelled build record.
+    - name: Set up Docker Buildx
+      id: buildx
+      uses: docker/setup-buildx-action@v4
+      with:
+        # Unique per run so a reused runner cannot collide with a stale builder.
+        name: vllm-ascend-${{ matrix.runner_info.tag }}-${{ github.run_id }}-${{ github.run_attempt }}
+        driver: docker-container
+        # Cleanup is done by the always() step at the end of the job: the
+        # action's own post step would run after the build-push action's post.
+        cleanup: false
+
     - name: Build and push
       uses: docker/build-push-action@v7
       id: build
+      env:
+        # Disable the build summary and the .dockerbuild record upload in the
+        # post step entirely. After a cancel, the post step otherwise waits for
+        # the cancelled build record to finalize and keeps the runner busy for
+        # tens of minutes without producing a usable image.
+        DOCKER_BUILD_SUMMARY: false
+        DOCKER_BUILD_RECORD_UPLOAD: false
       with:
+        builder: ${{ steps.buildx.outputs.name }}
         # use the current repo path as the build context, ensure .git is contained
         context: .
         file: ${{ inputs.dockerfile || 'Dockerfile' }}
@@ -271,6 +293,26 @@ jobs:
         path: /tmp/digests/*
         if-no-files-found: error
         retention-days: 1
+
+    # Runs on cancellation too ("always()"), so a job killed mid-build frees
+    # the runner immediately instead of blocking in a post step for tens of
+    # minutes. Must stay after every buildx call (including imagetools).
+    - name: Remove Buildx builder
+      if: ${{ always() }}
+      timeout-minutes: 5
+      env:
+        BUILDER: ${{ steps.buildx.outputs.name }}
+      run: |
+        if [ -z "$BUILDER" ]; then
+          echo "No builder created; nothing to clean up."
+          exit 0
+        fi
+        if docker buildx inspect "$BUILDER" >/dev/null 2>&1; then
+          echo "Removing builder '$BUILDER' (terminates any in-flight buildkitd)."
+          docker buildx rm --force "$BUILDER"
+        else
+          echo "Builder '$BUILDER' already removed."
+        fi
 
   merge-image:
     runs-on: linux-amd64-cpu-4
