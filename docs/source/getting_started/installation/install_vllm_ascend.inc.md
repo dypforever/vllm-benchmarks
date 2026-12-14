@@ -57,6 +57,21 @@ Choose one of the following methods to install `vllm` and `vllm-ascend`. PyTorch
 
         This option tells pip to trust the host even when HTTPS validation fails, which weakens protection against man-in-the-middle attacks. Use it only when you trust the network and cannot fix the certificate configuration.
 
+    ??? note "Install the nightly build"
+
+        The [nightly index](https://repo.huaweicloud.com/ascend/repos/pypi/nightly) hosts a vLLM source distribution built from the verified vLLM commit and the latest vLLM Ascend wheel built from `main`. The nightly vLLM Ascend wheel pins the matching vLLM dev version in its metadata, so a single command installs and pairs both packages. Because these are pre-release versions, pass `--pre`:
+
+        ```bash
+        VLLM_TARGET_DEVICE=empty VLLM_SKIP_VERSION_SUFFIX=true \
+        pip install -v --pre --no-binary vllm \
+            --extra-index-url https://download.pytorch.org/whl/cpu/ \
+            --extra-index-url https://repo.huaweicloud.com/ascend/repos/pypi/nightly \
+            vllm-ascend
+        ```
+
+        - `VLLM_TARGET_DEVICE=empty` builds the vLLM sdist without CUDA/CPU kernels (those are provided by torch-npu and vLLM Ascend instead).
+        - `VLLM_SKIP_VERSION_SUFFIX=true` keeps the built vLLM version exactly the pinned dev version, without a `+empty` local suffix.
+
     Check the device build type:
 
     <!-- doctest: installation-pip-device-check -->
